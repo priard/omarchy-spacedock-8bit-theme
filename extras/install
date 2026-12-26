@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# The optional logo and screensaver are installed independently of the theme.
+set -euo pipefail
+umask 077
+assets=$(cd -- "$(dirname -- "$0")" && pwd)
+config=$HOME/.config/omarchy
+state=$HOME/.local/state/omarchy/spacedock-8bit
+hooks=$config/hooks/theme-set.d
+before=$hooks/00-spacedock-8bit-branding
+after=$hooks/zz-spacedock-8bit-branding
+
+usage() {
+  cat <<'HELP'
+Spacedock 8bit extras
+  ./install preview <name>       Preview eva, orbit or spacedock
+  ./install screensaver [name]   Use the chosen screensaver (default eva)
+  ./install about                Use the rocket in About
+  ./install all                  Use the rocket and EVA
+  ./install status               List selected extras
+  ./install remove [component]   Remove screensaver, about or both
+HELP
+}
+fail() { echo "$*" >&2; exit 1; }
+
+action=${1:-help}
+choice=${2:-}
+(( $# <= 2 )) || fail "Too many arguments."
+case "$action" in
+  preview|screensaver)
+    choice=${choice:-eva}
+    case "$choice" in
+      eva) effect=beams ;;
+      orbit) effect=orbittingvolley ;;
+      spacedock) effect=fireworks ;;
+      *) fail "Choose eva, orbit or spacedock." ;;
+    esac
+    if [[ $action == preview ]]; then
+      exec omarchy-launch-screensaver --force --input "$assets/branding/$choice.txt" --effect "$effect"
+    fi
+    target=screensaver ;;
+  remove)
+    target=${choice:-all}
+    case "$target" in screensaver|about|all) ;; *) fail "Unknown component." ;; esac ;;
+  *)
+    [[ -z $choice ]] || fail "Unexpected argument $choice."
+    case "$action" in
+      help|-h|--help) usage; exit ;;
+      status)
+        for item in about screensaver; do
+          if [[ -f $state/$item/selected ]]; then
+            echo "$item installed ($(cat "$state/$item/name"))"
+          else
+            echo "$item not installed"
+          fi
+        done
+        exit ;;
+      all|about) target=$action; choice=eva ;;
+      *) usage >&2; exit 2 ;;
+    esac ;;
+esac
+
+wants() { [[ $target == all || $target == "$1" ]]; }
+mkdir -p "$state"
+exec 9>"$state/install.lock"
+flock 9
+
+# Only replace hooks that match our own last installed copy.
+for hook in "$before" "$after"; do
+  [[ ! -L $hook ]] || fail "Refusing to replace a symlink at $hook"
+  if [[ -e $hook ]]; then
+    [[ -f $hook ]] && cmp -s "$state/hook" "$hook" || fail "Keeping existing or edited file $hook"
+  fi
+done
+for item in about screensaver; do
+  wants "$item" || continue
+  dir=$state/$item
+  file=$config/branding/$item.txt
+  [[ ! -L $file && ( ! -e $file || -f $file ) ]] || fail "Keeping $file"
+  if [[ -f $dir/active ]] && ! cmp -s "$dir/active" "$file"; then
+    fail "Keeping edits to $file. Save your changes and restore $dir/active there to continue."
+  fi
+done
+
+if [[ $action != remove ]]; then
+  mkdir -p "$hooks"
+  for hook in "$before" "$after"; do
+    tmp=$(mktemp "$hooks/.branding.XXXXXXXX")
+    install -m 700 "$assets/branding-hook" "$tmp"
+    mv -T "$tmp" "$hook"
+  done
+  cp "$assets/branding-hook" "$state/hook"
+fi
+for item in about screensaver; do
+  wants "$item" || continue
+  dir=$state/$item
+  if [[ $action == remove ]]; then
+    rm -f -- "$dir/selected" "$dir/name"
+  else
+    name=about
+    [[ $item == screensaver ]] && name=$choice
+    mkdir -p "$dir"
+    cp "$assets/branding/$name.txt" "$dir/selected"
+    echo "$name" > "$dir/name"
+  fi
+done
+if [[ -f $state/hook ]]; then
+  bash "$state/hook" "$target"
+  if [[ ! -f $state/about/selected && ! -f $state/screensaver/selected ]]; then
+    rm -f -- "$before" "$after" "$state/hook"
+  fi
+fi
+echo "Updated Spacedock 8bit branding settings."

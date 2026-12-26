@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spacedock 8bit · Omarchy</title>
+<style>
+  :root { color-scheme: dark; --foreground:#ece7fa; --muted-foreground:#abaad1; --border:#393960;
+    --primary:#65f5d4; --primary-foreground:#0a0b20; --background:#10102a; --font-mono:monospace }
+  * { box-sizing:border-box }
+  body { margin:0; color:var(--foreground); font:14px/1.5 var(--font-mono); background:var(--background) }
+  main { width:min(94%, 1600px); margin:3% auto }
+  header, footer, nav, .ratios { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+  header, footer, nav { justify-content:space-between }
+  header { margin-bottom:18px }
+  h1 { font-size:clamp(16px,2.4vw,25px); letter-spacing:.04em; margin:0; text-transform:uppercase }
+  h1::before { content:"///"; color:#ff9957; margin-right:12px }
+  a { color:var(--primary); text-underline-offset:.25em }
+  button { font:inherit; font-weight:600; color:inherit; background:none; border:0; cursor:pointer; padding:0 }
+  button:focus-visible, a:focus-visible { outline:2px solid currentColor; outline-offset:3px }
+  button:hover, button[aria-pressed=true] { color:var(--primary) }
+  nav { padding-top:12px }
+  .ratios { gap:3px }
+  nav button { padding:5px 10px; font-size:13px }
+  nav button[aria-pressed=true] { color:var(--primary-foreground); background:var(--primary) }
+  #display { display:block; position:relative; aspect-ratio:32/9; overflow:hidden; container-type:inline-size }
+  #display img { display:block; height:100%; width:100%; object-fit:cover }
+  #terminal { position:absolute; left:4%; top:13%; color:#ece7fa; background:#10102a;
+    border:.18cqw solid #65f5d4; box-shadow:.55cqw .55cqw #06071a88; padding:1.55cqw 2cqw;
+    font:normal 1.31cqw/1.58 monospace; margin:0; letter-spacing:0 }
+  .narrow #terminal { top:35%; left:6%; font-size:1.9cqw; padding:2cqw 2.7cqw }
+  #terminal em { color:#ff9957; font-style:normal }
+  #terminal b { color:#65f5d4 }
+  #terminal i { color:#8ea6ff; font-style:normal }
+  .strip { display:grid; grid-template-columns:repeat(4,1fr); gap:clamp(6px,1.5vw,16px); margin:16px 0 }
+  .strip button { display:grid; text-align:left; font-size:clamp(12px,1.6vw,15px); gap:5px }
+  .strip img { object-fit:cover; width:100%; aspect-ratio:2.6; display:block; border-bottom:3px solid var(--border) }
+  .strip button[aria-pressed=true] img, .strip button:hover img { border-color:currentColor }
+  .strip span::before { content:attr(data-no); font-size:.8em; margin-right:.7em; color:var(--muted-foreground) }
+  footer { margin-top:1.6rem; padding-top:.9rem; color:var(--muted-foreground); border-top:1px solid var(--border) }
+  @media(max-width:550px) {
+    .strip span::before { content:none }
+    nav button { font-size:12px; padding:6px 5px }
+    .strip { margin-top:11px }
+    .strip img { aspect-ratio:1.6 }
+  }
+</style>
+<main>
+  <header><h1>Spacedock 8bit</h1><a href="../preview.png">Omarchy cover</a></header>
+  <div id="display">
+    <img id="scene" src="1-relay.png" alt="Radio dishes watching a ringed planet above the mesas">
+    <pre id="terminal" hidden><b>~/spacedock</b> <em>❯</em> ls backgrounds
+<i>1-relay.png    3-horizon.png
+2-liftoff.png  4-eva.png</i>
+
+<span style="color:#ff6d79">███</span><span style="color:#ff9957">███</span><span style="color:#ffcd69">███</span><span style="color:#a3e778">███</span><b>███</b><i>███</i><span style="color:#e695ff">███</span><span style="color:#fff4df">███</span>
+<b>~/spacedock</b> <em>❯</em> ▌</pre>
+  </div>
+  <nav aria-label="View">
+    <div class="ratios" role="group" aria-label="Screen ratio">
+      <button aria-pressed="true">32:9</button>
+      <button aria-pressed="false">21:9</button>
+      <button aria-pressed="false">16:9</button>
+      <button aria-pressed="false">16:10</button>
+    </div>
+    <button id="toggle" aria-pressed="false">&gt;_ Terminal</button>
+  </nav>
+  <div class="strip" role="group" aria-label="Wallpapers">
+    <button aria-pressed="true"><img src="1-relay.png" alt="Radio dishes watching a ringed planet above the mesas"><span data-no="01">Relay</span></button>
+    <button aria-pressed="false"><img src="2-liftoff.png" alt="A rocket climbing past a gold crescent"><span data-no="02">Liftoff</span></button>
+    <button aria-pressed="false"><img src="3-horizon.png" alt="A mint ringed planet on a two-color star field"><span data-no="03">Horizon</span></button>
+    <button aria-pressed="false"><img src="4-eva.png" alt="An astronaut made of ASCII characters reaching for a star"><span data-no="04">EVA</span></button>
+  </div>
+  <footer>
+    <span>← / → &nbsp; Change wallpaper</span>
+    <a id="original" href="../backgrounds/1-relay.png">Open PNG · 7680 × 2160</a>
+  </footer>
+</main>
+<script>
+  const display = document.querySelector('#display')
+  const scene = document.querySelector('#scene')
+  const original = document.querySelector('#original')
+  const shots = [...document.querySelectorAll('.strip button')]
+  const ratios = [...document.querySelectorAll('.ratios button')]
+  const terminal = document.querySelector('#terminal')
+  const toggle = document.querySelector('#toggle')
+  let current = 0
+
+  function select(group, selected) {
+    for (const button of group) button.setAttribute('aria-pressed', button === selected)
+  }
+  function show(index) {
+    current = (index + shots.length) % shots.length
+    const thumb = shots[current].querySelector('img')
+    scene.src = thumb.src
+    scene.alt = thumb.alt
+    if (original) original.href = '../backgrounds/' + thumb.getAttribute('src')
+    select(shots, shots[current])
+  }
+  shots.forEach((button, i) => button.onclick = () => show(i))
+  ratios.forEach(button => button.onclick = () => {
+    display.style.aspectRatio = button.textContent.replace(':','/')
+    display.classList.toggle('narrow', button.textContent.startsWith('16:'))
+    select(ratios, button)
+  })
+  toggle.onclick = () => {
+    terminal.hidden = !terminal.hidden
+    toggle.setAttribute('aria-pressed', !terminal.hidden)
+  }
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault()
+      show(current + (event.key === 'ArrowLeft' ? -1 : 1))
+      if (shots.includes(document.activeElement)) shots[current].focus()
+    }
+  })
+</script>
+</html>
