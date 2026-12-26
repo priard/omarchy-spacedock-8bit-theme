@@ -1,43 +1,79 @@
-![Omarchy · Spacedock 8bit · A pixel rocket lifts off under a crescent moon](preview.png)
+[![Spacedock 8bit for Omarchy. A rocket rises through apricot clouds under a crescent moon.](docs/cover.png)](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/download/v0.3.0/spacedock-8bit-film.mp4)
 
-**Spacedock 8bit** is an experimental dark theme for Omarchy. The gas giant
-from [Horizon](https://github.com/priard/omarchy-spacedock-dark-theme)
-hangs over the radio dishes from Liftoff. A signal leaves the big dish and
-turns the sky from mint to apricot.
+**Spacedock 8bit** is an experimental dark Omarchy theme built around pixel art, ordered dithering and ASCII. A radio dish lights up the sky, a rocket leaves its launchpad and an astronaut reaches for a star. Each scene comes to rest on your wallpaper. For a desktop that keeps moving, choose **Drift**.
 
-Open the [local gallery](docs/index.html) in a browser to choose from four
-scenes and 20 display sizes. Press **1:1** and drag to inspect the pixels.
-Escape fits the entire scene. Use the arrow keys to switch wallpapers and
-**Save PNG** to keep the selected size. The gallery works offline and
-includes [Drift](docs/drift.mp4) and [all four unlocks](docs/unlock.mp4).
+[Install](#install) · [Wallpapers](#wallpapers) · [20 screen sizes](#screen-sizes) · [Motion](#motion) · [Lock Explorer](#lock-explorer) · [Desktop](#desktop) · [Screensavers](#screensavers-and-about) · [Release](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/tag/v0.3.0)
 
-[![A terminal and editor framing Relay on an ultrawide display](docs/desktop.webp)](docs/desktop.webp)
+[![Neovim and Foot framing the radio telescope on a 32:9 desktop](docs/desktop.webp)](docs/desktop.webp)
+
+[Download the 30-second film with music](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/download/v0.3.0/spacedock-8bit-film.mp4) · [Cover PNG](docs/cover.png)
 
 ## Install
 
-The finished files are included. From the project root, copy them into a
-new directory. The command stops if the destination already exists.
+Tested on Omarchy 4.6.3. Run this in a terminal to install and apply the theme. Back up any changes in `~/.config/omarchy/themes/spacedock-8bit/` first. Omarchy replaces that directory on reinstall.
 
 ```sh
-scenes=backgrounds   # or editions/3440x1440, for example
-dest="$HOME/.config/omarchy/themes/spacedock-8bit"
-mkdir -p "$HOME/.config/omarchy/themes" &&
-  mkdir "$dest" &&
-  cp -R colors.toml shell.toml keyboard.rgb preview.png extras "$dest/" &&
-  cp -R "$scenes" "$dest/backgrounds"
+omarchy theme install https://github.com/priard/omarchy-spacedock-8bit-theme.git
 ```
 
-Choose **Spacedock 8bit** in the picker or run `omarchy theme set spacedock-8bit`.
-Use `omarchy theme bg next` to cycle through the four stills and the Drift
-loop in the default set. Dark, Light
-and 8bit have separate theme directories. No plugin or custom font is required.
+Press **Ctrl + Shift + Super + Space** to find **Spacedock 8bit** in the theme picker. Run `omarchy theme bg next` to cycle through four stills and the animated wallpaper. [Spacedock Dark](https://github.com/priard/omarchy-spacedock-dark-theme), Light and 8bit have separate theme directories.
 
-## Choose a display
+The full installation includes the desktop and terminal colors, shell styling, keyboard lighting, wallpapers and login clips. **Lock Explorer, the dock, screensavers and the About logo are optional** and installed separately below. No build tools or custom fonts are needed.
 
-Each folder contains the same four scenes rendered for the physical pixel
-dimensions of the panel. For a 7680 × 2160 display at 150% scaling, use
-7680 × 2160. Only the default set includes the intros and animated wallpaper.
-The other folders have four stills each.
+<details>
+<summary>Install the smaller runtime archive without switching your desktop</summary>
+
+Download the [theme archive](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/download/v0.3.0/spacedock-8bit-0.3.0.tar.gz) and [SHA-256 checksum](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/download/v0.3.0/spacedock-8bit-0.3.0.tar.gz.sha256). The archive includes the default panoramas, all five silent videos and optional extras. The full gallery, alternate sizes and illustration sources live in the Git repository.
+
+From the download directory, run the following. It stops if the destination exists.
+
+```sh
+dest="$HOME/.config/omarchy/themes/spacedock-8bit"
+sha256sum -c spacedock-8bit-0.3.0.tar.gz.sha256 &&
+  mkdir -p "$HOME/.config/omarchy/themes" &&
+  mkdir "$dest" &&
+  tar -xzf spacedock-8bit-0.3.0.tar.gz --strip-components=1 -C "$dest"
+```
+
+When ready, select the theme in the picker or run `omarchy theme set spacedock-8bit`.
+
+</details>
+
+## Wallpapers
+
+Click a panorama to open the full **7680 × 2160** PNG. Every version is rendered on its own pixel grid, with an indexed palette and a composition chosen for that screen.
+
+### 01 · Relay
+
+[![Radio dishes on a violet ridge facing a ringed planet](docs/1-relay.png)](backgrounds/1-relay.png)
+
+A 24-color sky over the listening station. The 4 × 4 Bayer pattern runs at the display resolution, keeping thin metal struts and tiny red beacons visible. [Play the color pulse](backgrounds/intros/1-relay.mp4).
+
+### 02 · Liftoff
+
+[![A red rocket over a launchpad in a canyon at sunset](docs/2-liftoff.png)](backgrounds/2-liftoff.png)
+
+Watch for a second tracking station on the far left of the widest version. The portrait edition puts a longer plume between the rocket and the launchpad. [Play the launch](backgrounds/intros/2-liftoff.mp4).
+
+### 03 · Horizon
+
+[![A mint gas giant with fine orbital rings against midnight blue](docs/3-horizon.png)](backgrounds/3-horizon.png)
+
+Two inks, midnight and mint. A fine dither traces the orbital lines of the original Spacedock Dark planet. The orbital plane rotates for portrait displays. [Play the eclipse](backgrounds/intros/3-horizon.mp4).
+
+### 04 · EVA
+
+[![An astronaut made of ASCII characters reaching for a star](docs/4-eva.png)](backgrounds/4-eva.png)
+
+The widest panorama fits [853 columns and 154 rows](artwork/eva.txt). Two hand-built bitmap alphabets keep the visor, gloves and tether legible at different sizes. [Play the arrival](backgrounds/intros/4-eva.mp4).
+
+## Screen sizes
+
+[**Download all 80 PNGs**](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/download/v0.3.0/spacedock-8bit-wallpapers-0.3.0.tar.gz) · [SHA-256](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/download/v0.3.0/spacedock-8bit-wallpapers-0.3.0.tar.gz.sha256)
+
+**Four scenes × 20 sizes.** Choose the panel's physical resolution. For a 7680 × 2160 display at 150% scaling, use the 7680 × 2160 files. The default 32:9 set includes the motion clips. The other sets contain stills composed for their own aspect ratios.
+
+[![Relay, Liftoff, Horizon and EVA composed for portrait screens](docs/portrait.webp)](editions/2160x3840)
 
 | Screen family | PNG sets |
 | --- | --- |
@@ -49,90 +85,74 @@ The other folders have four stills each.
 | 4:3 | [2560 × 1920](editions/2560x1920) |
 | 9:16 | [2160 × 3840](editions/2160x3840) · [1440 × 2560](editions/1440x2560) · [1080 × 1920](editions/1080x1920) |
 
-To set one image directly from the checkout, keep the file in place and run
+After a Git install, open the [offline gallery](docs/index.html) in your browser. Select a size and use **1:1** to inspect details. Drag to pan, press **Escape** to fit the image or use **← / →** to switch scenes. **Save PNG** exports the selected size.
 
 ```sh
-omarchy theme bg set "$PWD/editions/3440x1440/1-relay.png"
+xdg-open "$HOME/.config/omarchy/themes/spacedock-8bit/docs/index.html"
 ```
 
-## Four transmissions
+To select one alternate still, keep the file in place and run a command like this one.
 
-The renderer composes each frame before applying the palette. The panoramas
-extend across the mesas. Narrow screens bring the subject closer to the
-center. Separate vertical illustrations stack the planet and dish, or
-stretch the rocket plume toward the launchpad.
-
-[![Relay · A radio telescope under a ringed planet](docs/1-relay.png)](backgrounds/1-relay.png)
-
-**01 · Relay.** A 24-color palette and a 4 × 4 Bayer matrix applied at
-the output resolution. With background intros and Hyprland animations enabled, the dish
-sends a [2.4-second pulse](backgrounds/intros/1-relay.mp4) across the sky.
-The silent 7680 × 2160 HEVC clip ends on the still. The theme leaves the
-global intro setting alone.
-
-[![Liftoff · A rocket over the mesas](docs/2-liftoff.png)](backgrounds/2-liftoff.png)
-
-**02 · Liftoff.** The same palette at sunset. A separate horizon painting
-adds the distant tracking station on the left of the widest screens.
-
-[![Horizon · A two-color gas giant and its moons](docs/3-horizon.png)](backgrounds/3-horizon.png)
-
-**03 · Horizon.** Two inks, midnight and mint. The original 7680 × 2160
-Spacedock Dark image supplies the fine orbital lines. The plane of the
-rings rotates for vertical screens.
-
-[![EVA · An astronaut reaching for a star](docs/4-eva.png)](backgrounds/4-eva.png)
-
-**04 · EVA.** An [853 × 154 character grid](artwork/eva.txt) on the widest
-panorama, with trailing whitespace trimmed. The renderer fits a 5 × 7 or
-7 × 11 dot font to each screen in 11 colors. Run `cat extras/branding/eva.txt`
-to see the 80-column version.
+```sh
+omarchy theme bg set "$HOME/.config/omarchy/themes/spacedock-8bit/editions/3440x1440/1-relay.png"
+```
 
 ## Motion
 
-The default set has four silent 2.4-second arrivals. Omarchy starts the
-matching clip when you enter the desktop session with that still selected.
-The final eight frames hold the wallpaper pose while playback ends. The
-password prompt before the session starts keeps Omarchy's own behavior.
+### Login to a still
 
-| Still | Login and unlock clip |
-| --- | --- |
-| Relay | [The dish sends a wave of color across the sky](backgrounds/intros/1-relay.mp4) |
-| Liftoff | [The rocket lifts off between two signal towers](backgrounds/intros/2-liftoff.mp4) |
-| Horizon | [Light crosses the rings and the planet turns mint](backgrounds/intros/3-horizon.mp4) |
-| EVA | [A mint silhouette drifts into place as the visor lights up](backgrounds/intros/4-eva.mp4) |
+After sign-in, Omarchy plays the selected panorama’s **2.4-second intro** once as the desktop appears. The last eight frames hold the final pose. The pre-session login prompt follows Omarchy's own behavior.
 
-With Spacedock 8bit active, choose the astronaut and enable background
-intros if needed. The intro setting applies to every theme. Hyprland
-animations also need to be on.
+With Spacedock 8bit active, select the EVA still. The second command enables intros for **all themes**. Hyprland animations also need to be on.
 
 ```sh
 omarchy theme bg set ~/.local/state/omarchy/current/theme/backgrounds/4-eva.png
 omarchy theme bg intro enable
 ```
 
-For continuous movement, choose [Drift](backgrounds/5-drift.mp4). The
-individual ASCII glyphs stay upright as the suit rolls. A wave travels
-down the tether and two meteors cross the field during the 12-second loop.
+To replay the arrival over EVA without changing that global setting, run
+
+```sh
+owe intro --start first-frame ~/.local/state/omarchy/current/theme/backgrounds/intros/4-eva.mp4
+```
+
+### 05 · Drift
+
+[![An ASCII astronaut drifting through space as a wave travels down the tether](docs/spacewalk.webp)](docs/drift.mp4)
+
+Drift loops for **12 seconds**. The glyphs stay upright as the suit rolls. A glint crosses the visor and two meteors pass behind the astronaut. Select it from the wallpaper rotation or run
 
 ```sh
 omarchy theme bg set ~/.local/state/omarchy/current/theme/backgrounds/5-drift.mp4
 ```
 
-All five runtime videos are silent 7680 × 2160 HEVC at 30 fps. For
-systems with limited video decoding capacity, keep a PNG selected and
-disable intros with `omarchy theme bg intro disable`.
+[Drift preview](docs/drift.mp4) · [Full 7680 × 2160 loop](backgrounds/5-drift.mp4)
 
-### Lock Explorer
+All five desktop clips are silent HEVC at 30 fps. For a lighter setup, choose a PNG and use `omarchy theme bg intro disable` to turn off intros globally.
 
-[![EVA waiting on the lock screen](docs/locked.webp)](docs/unlock.mp4)
+## Lock Explorer
 
-The optional [Spacedock 8bit design](extras/lock/Spacedock-8bit.qml) uses
-[Lock Explorer](https://github.com/SirJul1337/omarchy-lock-explorer)'s
-built-in clip player and authentication UI. It needs the enabled plugin
-and Qt Multimedia with its FFmpeg backend. Tested with Lock Explorer 2.1.0.
-Use the complete default set. In a running session, add the design and
-preview it without locking the computer.
+[![The clock and password field fade as the astronaut floats into the exact position of the EVA still](docs/unlock-eva.webp)](docs/unlock.mp4)
+
+**[Watch all four transitions](docs/unlock.mp4)** · [Design source](extras/lock/Spacedock-8bit.qml)
+
+One design follows the selected wallpaper. The [first frame](docs/locked.webp) holds while the screen is locked. After authentication, [Lock Explorer](https://github.com/SirJul1337/omarchy-lock-explorer) fades out its clock and password field, plays the matching clip and hands the screen back to the desktop. Authentication stays with the plugin. The login intro setting is independent.
+
+<details>
+<summary>First time using Lock Explorer?</summary>
+
+Lock Explorer takes over screen locking from Omarchy. Review the plugin before enabling it. For a fresh install with its video backend, use
+
+```sh
+omarchy pkg add qt6-multimedia qt6-multimedia-ffmpeg
+omarchy plugin add https://github.com/SirJul1337/omarchy-lock-explorer.git --enable
+```
+
+If already installed but disabled, run `omarchy plugin enable io.github.sirjul1337.lock-explorer`. If you added Qt Multimedia while the plugin was running, restart the shell once with `omarchy restart shell`. Tested with Lock Explorer 2.1.0.
+
+</details>
+
+**1. Install and preview.** With the plugin running, add the design. This leaves the current selection in place. The preview does not lock the session.
 
 ```sh
 cd ~/.config/omarchy/themes/spacedock-8bit/extras
@@ -140,66 +160,79 @@ cd ~/.config/omarchy/themes/spacedock-8bit/extras
 ./install preview unlock
 ```
 
-To select it, choose **Spacedock 8bit** in Lock Explorer or run
-`omarchy-shell lock setDesign my-spacedock-8bit`. For a per-theme choice,
-enable **Design follows the theme** first and select the design while
-Spacedock 8bit is active. The installer leaves your current choice alone.
+**2. Select the design.** Choose **Spacedock 8bit** in Lock Explorer or use the command below. For a per-theme choice, first enable **Design follows the theme** and switch to Spacedock 8bit.
 
-The first frame holds while locked. After authentication the plugin plays
-the clip for the wallpaper filename, independently of the login intro
-toggle. Relay is the fallback. With Drift selected, EVA plays and the
-desktop resumes the loop. Other crops or wallpapers can show a framing
-change at handoff. Leave **Reduce motion** off for playback and **Unlock
-video ends as your wallpaper** off to keep your selected background.
+```sh
+omarchy-shell lock setDesign my-spacedock-8bit
+```
 
-To uninstall, pick another design first and run `./install remove unlock`
-from the extras directory. The installer checks for edits before replacing
-or removing the QML file and the four copies in `~/.config/omarchy/lock-videos/`.
+**3. Match the final frame.** Select one of the four default PNGs. For normal playback, leave **Reduce motion** off and **Clip speed** at 1×. Keep **Unlock video ends as your wallpaper** off to preserve your selected PNG.
 
-## Desktop colors
+| Desktop background | After authentication |
+| --- | --- |
+| Relay | The radio pulse restores the sunset colors. |
+| Liftoff | The rocket climbs into position beneath the crescent. |
+| Horizon | The shadow moves away from the rings. |
+| EVA | The astronaut floats into the still frame. |
+| Drift | The EVA clip plays, then the desktop resumes the loop. |
 
-![Neovim in Foot using Spacedock 8bit on Liftoff](docs/editor.webp)
+The preview combines captures of the idle design, the four actual clips and the final stills. No password is entered in the preview.
 
-The desktop previews use a staged session running Neovim with Aether in
-Foot and the optional [Spacedock dock](https://github.com/priard/spacedock).
-The unlock preview pairs captures of the plugin's idle design with the
-actual clips and final stills. No password is entered in the preview.
+The design matches filenames. Other wallpapers fall back to Relay. With alternate crops the framing may change at handoff. The installer copies the design and four clips into the user's `lock-designs` and `lock-videos` directories.
 
-[Ink blue](colors.toml) behind pale text gives **15.38:1** contrast.
-The terminal selection uses violet with warm white text at **9.57:1**.
-The [shell](shell.toml) uses a solid mint frame for focus and a heavier
-orange edge on notifications. The [keyboard](keyboard.rgb) follows the
-rocket flame on supported hardware. Omarchy builds the application colors.
+## Desktop
 
-## Optional ASCII extras
+[![Neovim in Foot, with the rocket on the right and a dock across the bottom](docs/editor.webp)](docs/editor.webp)
 
-Try a screensaver before installing it. Escape closes the preview.
+Pale text on [ink blue](colors.toml) gives **15.38:1** contrast. The violet terminal selection gives **9.57:1**. The [shell](shell.toml) has a mint focus border and orange notifications. The [keyboard](keyboard.rgb) follows the rocket flame on supported hardware.
+
+The screenshots use a staged session with Neovim, Aether, Foot and the optional [Spacedock dock](https://github.com/priard/spacedock). To add the dock separately, run
+
+```sh
+omarchy plugin add https://github.com/priard/spacedock.git --enable
+```
+
+## Screensavers and About
+
+![The EVA astronaut, Orbit planet and Spacedock lettering rendered by Omarchy's screensaver](docs/screensavers.png)
+
+Run a preview before installing. Press **Escape** to close it. The previews pair each drawing with one effect. Omarchy chooses the effect at idle time.
 
 ```sh
 cd ~/.config/omarchy/themes/spacedock-8bit/extras
 ./install preview eva
 ```
 
-Choose [eva](extras/branding/eva.txt), [orbit](extras/branding/orbit.txt)
-or [spacedock](extras/branding/spacedock.txt). The preview pairs each with
-one effect. During idle time Omarchy chooses the effect.
+| Component | Command from the extras folder |
+| --- | --- |
+| [EVA](extras/branding/eva.txt) · astronaut | `./install screensaver eva` |
+| [Orbit](extras/branding/orbit.txt) · ringed planet | `./install screensaver orbit` |
+| [Spacedock](extras/branding/spacedock.txt) · wordmark | `./install screensaver spacedock` |
+| [About](extras/branding/about.txt) · ASCII rocket | `./install about` |
+| EVA screensaver and About together | `./install all` |
+| Check installed components | `./install status` |
+
+Open About with `omarchy launch about`. The screensaver and About logo follow the active theme. The [hooks](extras/branding-hook) save and restore previous files when switching themes, including Spacedock Dark and Light. State lives under `~/.local/state/omarchy/spacedock-8bit/`. The installer preserves hand edits and reports conflicts. The lock design has its own install command.
+
+## Update or remove
+
+With the Git-installed theme active, update it while keeping your current wallpaper.
 
 ```sh
-./install screensaver orbit
-./install about
-./install status
+git -C ~/.config/omarchy/themes/spacedock-8bit pull --ff-only &&
+  omarchy theme refresh
 ```
 
-The [About rocket](extras/branding/about.txt) and screensaver follow the
-active theme. Two [theme-set hooks](extras/branding-hook) save and restore
-your files, including on switches to Spacedock Dark and Light. Copies live
-under `~/.local/state/omarchy/spacedock-8bit/`. The installer preserves
-hand edits and reports a conflict if an active file changed.
+Repeat the install command for each optional component you use to refresh its files outside the theme directory.
 
-Before removing the theme, run `./install remove` from that extras
-directory. To remove just one component, use `./install remove about`
-or `./install remove screensaver`. The unqualified remove command also
-removes the optional lock design if installed.
+To remove one component, run `./install remove unlock`, `./install remove about` or `./install remove screensaver` in the extras directory. Select a different lock design **before** removing the Spacedock 8bit lock screen.
+
+To remove the theme and all its extras, switch to another theme, then run
+
+```sh
+~/.config/omarchy/themes/spacedock-8bit/extras/install remove &&
+  omarchy theme remove spacedock-8bit
+```
 
 ## Rebuild and test
 
