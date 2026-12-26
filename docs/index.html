@@ -9,21 +9,27 @@
   * { box-sizing:border-box }
   body { margin:0; color:var(--foreground); font:14px/1.5 var(--font-mono); background:var(--background) }
   main { width:min(94%, 1600px); margin:3% auto }
-  header, footer, nav, .ratios { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+  header, footer, nav, .ratios, .options { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
   header, footer, nav { justify-content:space-between }
   header { margin-bottom:18px }
   h1 { font-size:clamp(16px,2.4vw,25px); letter-spacing:.04em; margin:0; text-transform:uppercase }
   h1::before { content:"///"; color:#ff9957; margin-right:12px }
   a { color:var(--primary); text-underline-offset:.25em }
   button { font:inherit; font-weight:600; color:inherit; background:none; border:0; cursor:pointer; padding:0 }
-  button:focus-visible, a:focus-visible { outline:2px solid currentColor; outline-offset:3px }
+  :focus-visible { outline:2px solid currentColor; outline-offset:3px }
   button:hover, button[aria-pressed=true] { color:var(--primary) }
-  nav { padding-top:12px }
+  nav { margin-bottom:14px }
   .ratios { gap:3px }
   nav button { padding:5px 10px; font-size:13px }
   nav button[aria-pressed=true] { color:var(--primary-foreground); background:var(--primary) }
-  #display { display:block; position:relative; aspect-ratio:32/9; overflow:hidden; container-type:inline-size }
-  #display img { display:block; height:100%; width:100%; object-fit:cover }
+  select { font:inherit; font-size:13px; padding:5px; background:#171643; border:1px solid var(--border); color:inherit }
+  #display { position:relative; aspect-ratio:var(--ratio, 32/9); overflow:hidden; container-type:inline-size;
+    margin-inline:auto; max-width:calc(65svh * var(--ratio, 3.55556)); background:#0a0b20 }
+  #scene { display:block; height:100%; width:100%; object-fit:contain; margin:auto }
+  #display.zoom { overflow:auto; cursor:grab; overscroll-behavior:contain }
+  #display.zoom:active { cursor:grabbing }
+  #display.zoom img { image-rendering:pixelated; user-select:none }
+  #hint { color:var(--muted-foreground) }
   #terminal { position:absolute; left:4%; top:13%; color:#ece7fa; background:#10102a;
     border:.18cqw solid #65f5d4; box-shadow:.55cqw .55cqw #06071a88; padding:1.55cqw 2cqw;
     font:normal 1.31cqw/1.58 monospace; margin:0; letter-spacing:0 }
@@ -45,9 +51,25 @@
   }
 </style>
 <main>
-  <header><h1>Spacedock 8bit</h1><a href="../preview.png">Omarchy cover</a></header>
-  <div id="display">
-    <img id="scene" src="1-relay.png" alt="Radio dishes watching a ringed planet above the mesas">
+  <header><h1>Spacedock 8bit</h1><a id="download" href="../backgrounds/1-relay.png" download>Save PNG ↓</a></header>
+  <nav aria-label="View">
+    <div class="ratios" role="group" aria-label="Screen ratio">
+      <button data-sizes="7680x2160 5120x1440 3840x1080" aria-pressed="true">32:9</button>
+      <button data-sizes="5120x2160 3440x1440 2560x1080" aria-pressed="false">21:9</button>
+      <button data-sizes="7680x4320 5120x2880 3840x2160 2560x1440 1920x1080" aria-pressed="false">16:9</button>
+      <button data-sizes="3840x2400 2880x1800 2560x1600 1920x1200" aria-pressed="false">16:10</button>
+      <button data-sizes="3000x2000" aria-pressed="false">3:2</button>
+      <button data-sizes="2560x1920" aria-pressed="false">4:3</button>
+      <button data-sizes="2160x3840 1440x2560 1080x1920" aria-pressed="false">9:16</button>
+    </div>
+    <div class="options">
+      <select id="resolution" aria-label="Resolution in physical pixels"></select>
+      <button id="zoom" aria-pressed="false" title="View at one device pixel per image pixel">1:1</button>
+      <button id="toggle" aria-pressed="false">&gt;_ Terminal</button>
+    </div>
+  </nav>
+  <div id="display" tabindex="0" role="region" aria-label="Wallpaper">
+    <img id="scene" src="../backgrounds/1-relay.png" draggable="false" alt="Radio dishes watching a ringed planet above the mesas">
     <pre id="terminal" hidden><b>~/spacedock</b> <em>❯</em> ls backgrounds
 <i>1-relay.png    3-horizon.png
 2-liftoff.png  4-eva.png</i>
@@ -55,15 +77,6 @@
 <span style="color:#ff6d79">███</span><span style="color:#ff9957">███</span><span style="color:#ffcd69">███</span><span style="color:#a3e778">███</span><b>███</b><i>███</i><span style="color:#e695ff">███</span><span style="color:#fff4df">███</span>
 <b>~/spacedock</b> <em>❯</em> ▌</pre>
   </div>
-  <nav aria-label="View">
-    <div class="ratios" role="group" aria-label="Screen ratio">
-      <button aria-pressed="true">32:9</button>
-      <button aria-pressed="false">21:9</button>
-      <button aria-pressed="false">16:9</button>
-      <button aria-pressed="false">16:10</button>
-    </div>
-    <button id="toggle" aria-pressed="false">&gt;_ Terminal</button>
-  </nav>
   <div class="strip" role="group" aria-label="Wallpapers">
     <button aria-pressed="true"><img src="1-relay.png" alt="Radio dishes watching a ringed planet above the mesas"><span data-no="01">Relay</span></button>
     <button aria-pressed="false"><img src="2-liftoff.png" alt="A rocket climbing past a gold crescent"><span data-no="02">Liftoff</span></button>
@@ -71,7 +84,7 @@
     <button aria-pressed="false"><img src="4-eva.png" alt="An astronaut made of ASCII characters reaching for a star"><span data-no="04">EVA</span></button>
   </div>
   <footer>
-    <span>← / → &nbsp; Change wallpaper</span>
+    <span id="hint" aria-live="polite">← / → &nbsp; Change wallpaper</span>
     <a id="original" href="../backgrounds/1-relay.png">Open PNG · 7680 × 2160</a>
   </footer>
 </main>
@@ -83,36 +96,90 @@
   const ratios = [...document.querySelectorAll('.ratios button')]
   const terminal = document.querySelector('#terminal')
   const toggle = document.querySelector('#toggle')
+  const resolution = document.querySelector('#resolution')
+  const zoom = document.querySelector('#zoom')
+  const download = document.querySelector('#download')
+  const hint = document.querySelector('#hint')
   let current = 0
+  let detail = false
 
   function select(group, selected) {
     for (const button of group) button.setAttribute('aria-pressed', button === selected)
   }
+  function layout() {
+    const [w,h] = resolution.value.split('x').map(Number)
+    const scale = window.devicePixelRatio || 1
+    display.style.setProperty('--ratio', w/h)
+    display.classList.toggle('narrow', w/h < 2)
+    display.classList.toggle('zoom', detail)
+    scene.style.width = detail ? (w/scale)+'px' : ''
+    scene.style.height = detail ? (h/scale)+'px' : ''
+    scene.style.marginTop = detail ? Math.max(0, (display.clientHeight-h/scale)/2)+'px' : ''
+    const focus = w < h ? [[.5,.6],[.5,.35],[.5,.5],[.5,.45]]
+      : [[.5+.25*h/w,.54],[.5+Math.min(.1,.235*h/w),.38],[.5,.45],[.5-.14*h/w,.28]]
+    const [x,y] = focus[current]
+    display.scrollLeft = detail ? x*w/scale - display.clientWidth/2 : 0
+    display.scrollTop = detail ? y*h/scale - display.clientHeight/2 : 0
+    zoom.setAttribute('aria-pressed', detail)
+    hint.textContent = detail ? 'Drag to pan · Esc to fit' : '← / →  Change wallpaper'
+  }
   function show(index) {
     current = (index + shots.length) % shots.length
     const thumb = shots[current].querySelector('img')
-    scene.src = thumb.src
+    const size = resolution.value
+    const dir = size === '7680x2160' ? '../backgrounds/' : '../editions/' + size + '/'
+    const name = thumb.getAttribute('src')
+    scene.src = dir + name
     scene.alt = thumb.alt
-    if (original) original.href = '../backgrounds/' + thumb.getAttribute('src')
+    original.href = download.href = scene.src
+    original.textContent = 'Open PNG · ' + size.replace('x',' × ')
+    download.download = 'spacedock-' + size + '-' + name
     select(shots, shots[current])
+    layout()
   }
   shots.forEach((button, i) => button.onclick = () => show(i))
   ratios.forEach(button => button.onclick = () => {
-    display.style.aspectRatio = button.textContent.replace(':','/')
-    display.classList.toggle('narrow', button.textContent.startsWith('16:'))
+    const sizes = button.dataset.sizes.split(' ')
+    resolution.replaceChildren(...sizes.map(s => new Option(s.replace('x',' × '), s)))
     select(ratios, button)
+    show(current)
   })
+  resolution.onchange = () => show(current)
+  scene.onerror = () => { hint.textContent = 'Missing PNG. Run artwork/render.sh from the project directory.' }
+  window.addEventListener('resize', layout)
+  zoom.onclick = () => {
+    detail = !detail
+    terminal.hidden = true
+    toggle.setAttribute('aria-pressed', false)
+    layout()
+  }
+  let drag
+  display.onpointerdown = event => {
+    if (!detail || event.button || event.pointerType !== 'mouse') return
+    drag = [event.clientX + display.scrollLeft, event.clientY + display.scrollTop]
+    display.setPointerCapture(event.pointerId)
+  }
+  display.onpointermove = event => {
+    if (!drag) return
+    display.scrollLeft = drag[0] - event.clientX
+    display.scrollTop = drag[1] - event.clientY
+  }
+  display.onlostpointercapture = () => { drag = null }
   toggle.onclick = () => {
+    if (detail) zoom.click()
     terminal.hidden = !terminal.hidden
     toggle.setAttribute('aria-pressed', !terminal.hidden)
   }
   document.addEventListener('keydown', event => {
-    if (event.altKey || event.ctrlKey || event.metaKey) return
+    if (event.altKey || event.ctrlKey || event.metaKey || event.target === resolution) return
+    if (detail && event.key === 'Escape') zoom.click()
+    if (detail && event.target === display) return
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault()
       show(current + (event.key === 'ArrowLeft' ? -1 : 1))
       if (shots.includes(document.activeElement)) shots[current].focus()
     }
   })
+  ratios[0].click()
 </script>
 </html>

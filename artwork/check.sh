@@ -33,7 +33,7 @@ echo "Verified the picker, shell, Foot, Hyprland and inactive extras"
 
 omarchy agent look theme "$theme" --out "$PWD/build/desktop.png"
 python3 - <<'PY'
-import pathlib, subprocess, tomllib
+import pathlib, re, struct, subprocess, tomllib
 def load(path):
     return tomllib.loads(pathlib.Path(path).read_text())
 def light(hex_color):
@@ -61,6 +61,37 @@ for name, section in load('shell.toml').items():
     if 'selected-background' in section:
         contrast(name, section['selected-text'], section['selected-background'], 7)
         contrast(name, section["selected-text"], section["background"], 7)
+
+manifest = pathlib.Path('artwork/sizes.txt').read_text().splitlines()
+gallery = pathlib.Path('docs/index.html').read_text()
+buttons = re.findall(r'<button data-sizes="([^"]+)"[^>]*>([\d:]+)</button>', gallery)
+assert manifest == [ratio + ' ' + sizes for sizes, ratio in buttons]
+names = ['1-relay.png','2-liftoff.png','3-horizon.png','4-eva.png']
+assert re.findall(r'<button [^>]+><img src="([^"]+)"', gallery) == names
+assert all((pathlib.Path('docs') / name).is_file() for name in names)
+files = set()
+for line in manifest:
+    for size in line.split()[1:]:
+        directory = pathlib.Path('backgrounds' if size == '7680x2160' else 'editions/' + size)
+        width, height = map(int, size.split('x'))
+        for name, count in zip(names, (24, 24, 2, 11)):
+            path = directory / name
+            assert path not in files, path
+            files.add(path)
+            # Check dimensions, bit depth, indexed color type and actual palette.
+            with path.open('rb') as image:
+                header = image.read(33)
+                assert header[:8] == b'\x89PNG\r\n\x1a\n', path
+                assert struct.unpack_from('>IIBB', header, 16) == (width, height, 8, 3), path
+                while True:
+                    length, chunk = struct.unpack('>I4s', image.read(8))
+                    if chunk == b'PLTE':
+                        assert length == 3 * count, path
+                        break
+                    assert chunk != b'IDAT', path
+                    image.seek(length + 4, 1)
+assert files == set(pathlib.Path('editions').glob('*/*.png')) | set(pathlib.Path('backgrounds').glob('*.png'))
+print(f'Verified {len(files)} indexed PNGs, their palettes and the gallery size selector')
 PY
 
 [[ $(magick identify -ping -format %wx%h preview.png) == 1536x864 ]]
@@ -76,10 +107,10 @@ echo 'Verified all four wallpapers in the rotation'
 intro=backgrounds/intros/1-relay.mp4
 [[ $(omarchy-theme-bg-boot-intro --resolve-only) == "$current/theme/$intro" ]]
 [[ -z $(omarchy-theme-bg-boot-intro --resolve-only backgrounds/4-eva.png) ]]
-[[ $(ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames -of csv=p=0 "$intro") == video,5120,1440,30/1,72 ]]
+[[ $(ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames -of csv=p=0 "$intro") == video,7680,2160,30/1,72 ]]
 ffmpeg -v error -xerror -i "$intro" -vf "select='eq(n,71)'" -fps_mode passthrough "$work/last.png"
-ffmpeg -v error -i "$work/last.png" -i docs/1-relay.png -lavfi \
-  "[0:v]scale=1280:360:flags=area,format=yuv444p[a];[1:v]format=yuv444p[b];[a][b]ssim=stats_file=-" \
+ffmpeg -v error -i "$work/last.png" -i backgrounds/1-relay.png -lavfi \
+  "[0:v]scale=1920:540:flags=area,format=yuv444p[a];[1:v]scale=1920:540:flags=area,format=yuv444p[b];[a][b]ssim=stats_file=-" \
   -f null - | awk '{print; split($5,v,":"); if (v[2]+0 < 0.99) exit 1} END {if(!NR) exit 1}'
 
 # Route the preview command to the native renderer with no Wayland surface.

@@ -1,5 +1,8 @@
-// Compile the four illustrated masters into indexed PNGs for Omarchy.
+// Compile the master illustrations directly onto each display grid.
+#include "scenes.h"
+#include <QDir>
 #include <QImage>
+#include <QRegularExpression>
 #include <algorithm>
 #include <array>
 #include <climits>
@@ -20,39 +23,13 @@ const Palette dusk = {
 };
 constexpr QRgb ink = 0xff06071a, mint = 0xff65f5d4;
 
-// A 16:9 screen sees the middle half. Fit the outer wings separately
-// so neither the planet nor the crescent is stretched on a 32:9 screen.
-QImage frame(const QString &name, int height = 720, int shift = 0) {
-    QImage src("artwork/" + name + ".png");
-    if (src.size() != QSize(2172, 724))
-        qFatal("Missing or unexpected master: %s", qPrintable(name));
-    QImage out(2560, 720, QImage::Format_RGB32);
-    out.fill(ink);
-    const int first = (src.width() - qRound(1280. * src.height() / height)) / 2 + shift;
-    const int last = src.width() - first + 2 * shift;
-    auto fit = [&](int left, int right, int start, int width) {
-        auto tile = src.copy(left, 0, right - left, src.height())
-                        .scaled(width, height, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
-                        .convertToFormat(QImage::Format_RGB32);
-        for (int y = 0; y < height; ++y)
-            std::copy_n(tile.constScanLine(y), 4 * width,
-                        out.scanLine(y + (720 - height) / 2) + 4 * start);
-    };
-    // Keep the moons round. Horizon has dark sky on both edges.
-    const bool space = name == "horizon";
-    const int left = space ? qRound(first * height / 724.) : 640;
-    const int right = space ? qRound((src.width() - last) * height / 724.) : 640;
-    fit(0, first, 640 - left, left);
-    fit(first, last, 640, 1280);
-    fit(last, src.width(), 1920, right);
-    return out;
-}
-
 void save(const QImage &img, const QString &path) {
     if (!img.save(path))
         qFatal("Cannot write %s", qPrintable(path));
-    std::cerr << path.toStdString() << "  " << img.width() << "x" << img.height() << "  "
-              << img.colorCount() << " palette entries\n";
+    std::cerr << path.toStdString() << "  " << img.width() << "x" << img.height();
+    if (img.colorCount())
+        std::cerr << "  " << img.colorCount() << " palette entries";
+    std::cerr << '\n';
 }
 
 double bayer(int x, int y) {
@@ -105,16 +82,42 @@ int pixel(QRgb color, double threshold) {
     return result;
 }
 
-QImage indexArt(const QImage &src, bool mono = false) {
-    QImage rgb = src.scaledToHeight(mono ? 540 : 360, Qt::SmoothTransformation);
+// Boost the narrow lines of the telescope and the rings before quantizing.
+// The sign and amplitude are shared across channels to avoid colored halos.
+QRgb sharpen(QRgb c, int neighbors) {
+    const int d = clamp((4 * qGray(c) - neighbors) / 6, -24, 24);
+    return qRgb(clamp(qRed(c) + d, 0, 255), clamp(qGreen(c) + d, 0, 255), clamp(qBlue(c) + d, 0, 255));
+}
+
+int separate(QRgb c, double threshold) {
+    // Separate the warm planet and rings from the cold dust and shadows.
+    double luma = (qRed(c) * .56 + qGreen(c) * .36 + qBlue(c) * .08);
+    double value = std::max(0., (luma - 28) / 215.);
+    return value * (1.35 - .35 * value) > threshold;
+}
+
+QImage indexArt(const QImage &rgb, bool mono = false) {
     QImage out(rgb.size(), QImage::Format_Indexed8);
     out.setColorTable(mono ? Palette{ink, mint} : dusk);
-    for (int y = 0; y < rgb.height(); ++y) {
-        auto row = out.scanLine(y);
-        for (int x = 0; x < rgb.width(); ++x) {
-            QRgb c = rgb.pixel(x, y);
+    const int w = out.width(), h = out.height(), pitch = out.bytesPerLine();
+    auto data = out.bits();
+    const int r = clamp(std::min(w, h) / 1050, 1, 3);
+#pragma omp parallel for schedule(dynamic, 8)
+    for (int y = 0; y < h; ++y) {
+        auto row = data + y * pitch;
+        auto src = reinterpret_cast<const QRgb *>(rgb.constScanLine(y));
+        auto up = reinterpret_cast<const QRgb *>(rgb.constScanLine(std::max(y - r, 0)));
+        auto down = reinterpret_cast<const QRgb *>(rgb.constScanLine(std::min(y + r, h - 1)));
+        for (int x = 0; x < w; ++x) {
+            QRgb c = src[x];
+            if (qGray(c) < 17) {
+                row[x] = 0;
+                continue;
+            }
+            auto sharp = sharpen(c, qGray(up[x]) + qGray(down[x]) + qGray(src[std::max(x - r, 0)]) +
+                                        qGray(src[std::min(x + r, w - 1)]));
             double t = bayer(x, y);
-            row[x] = mono ? (qGreen(c) - 9 > 224 * t) : pixel(c, t);
+            row[x] = mono ? separate(sharp, t) : pixel(sharp, t);
         }
     }
     return out;
@@ -125,11 +128,6 @@ QImage scale(const QImage &img, int w, int h) {
     // Qt adds an unused transparent entry during a nearest-neighbor transform.
     scaled.setColorTable(img.colorTable());
     return scaled;
-}
-
-void publish(const QImage &img, const QString &name) {
-    save(scale(img, 7680, 2160), "backgrounds/" + name + ".png");
-    save(img, "docs/" + name + ".png");
 }
 
 // A 5x7 dot font inside a 6x10 cell. Each row is a five-bit mask.
@@ -147,9 +145,38 @@ const std::map<char, std::array<int, 7>> dots = {
 const Palette phosphors = {ink,        0xff484897, 0xff6a69c3, 0xff8ea6ff, 0xffbabefe, 0xffe6d5f7,
                            0xfffff4d7, 0xffec6a3b, 0xffff9957, 0xffffcd69, 0xff65f5d4};
 
-void writeAscii(const QImage &cells, const char *path, QImage *img = nullptr) {
-    std::ofstream text(path);
-    text.exceptions(std::ios::badbit | std::ios::failbit);
+// Taller displays use an independently drawn 7x11 face on a 9x14 grid.
+// The visor, gloves and cable get more samples while the letters stay legible.
+const std::map<char, std::array<int, 11>> tall = {
+    {'.', {0, 0, 0, 0, 0, 0, 0, 0, 28, 28, 28}},
+    {':', {0, 0, 28, 28, 28, 0, 0, 28, 28, 28, 0}},
+    {'-', {0, 0, 0, 0, 0, 127, 127, 0, 0, 0, 0}},
+    {'+', {0, 0, 8, 8, 8, 127, 127, 8, 8, 8, 0}},
+    {'x', {0, 0, 0, 99, 119, 62, 28, 28, 62, 119, 99}},
+    {'=', {0, 0, 0, 127, 127, 0, 0, 127, 127, 0, 0}},
+    {'o', {0, 0, 0, 62, 127, 99, 99, 99, 99, 127, 62}},
+    {'*', {0, 8, 107, 62, 28, 127, 28, 62, 107, 8, 0}},
+    {'%', {98, 103, 103, 14, 28, 28, 56, 112, 115, 115, 35}},
+    {'#', {54, 54, 54, 127, 127, 54, 127, 127, 54, 54, 54}},
+    {'@', {62, 127, 99, 111, 107, 107, 107, 111, 96, 127, 62}},
+    {'8', {62, 127, 99, 99, 127, 62, 127, 99, 99, 127, 62}},
+    {'M', {99, 99, 119, 119, 127, 127, 107, 107, 99, 99, 99}},
+};
+
+QImage eva(QSize size, bool exportText) {
+    bool large = std::min(size.width(), size.height()) >= 1600;
+    int cw = large ? 9 : 6, ch = large ? 14 : 10;
+    const auto cells = scenes::spacewalk(QSize(size.width() / cw, size.height() / ch), size);
+    QImage img(size, QImage::Format_Indexed8);
+    img.setColorTable(phosphors);
+    img.fill(0);
+    int left = (size.width() - cw * cells.width()) / 2;
+    int top = (size.height() - ch * cells.height()) / 2 + 1;
+    std::ofstream text;
+    if (exportText) {
+        text.exceptions(std::ios::badbit | std::ios::failbit);
+        text.open("artwork/eva.txt");
+    }
     int lastWritten = -1;
     for (int y = 0; y < cells.height(); ++y) {
         string row;
@@ -158,38 +185,27 @@ void writeAscii(const QImage &cells, const char *path, QImage *img = nullptr) {
             constexpr char ramp[] = " .:-+x=o*%#@8M";
             int peak = std::max({qRed(c), qGreen(c), qBlue(c)});
             int level = (peak + qGray(c)) / 2;
-            char ch = ramp[clamp((level - 14) / 17, 0, int(sizeof(ramp)) - 2)];
-            row += ch;
-            if (!img || ch == ' ')
+            char symbol = ramp[clamp((level - 14) / 15, 0, int(sizeof(ramp)) - 2)];
+            row += symbol;
+            if (symbol == ' ')
                 continue;
-            const auto &glyph = dots.at(ch);
             int color = std::max(1, nearest(c, phosphors));
-            for (int j = 0; j < 7; ++j)
-                for (int i = 0; i < 5; ++i)
-                    if (glyph[j] & (16 >> i))
-                        img->setPixel(x * 6 + 2 + i, y * 10 + 1 + j, color);
+            auto glyph = large ? tall.at(symbol).data() : dots.at(symbol).data();
+            int width = large ? 7 : 5, height = large ? 11 : 7;
+            for (int j = 0; j < height; ++j) {
+                auto pixels = img.scanLine(top + y * ch + j) + left + x * cw;
+                for (int i = 0; i < width; ++i)
+                    if (glyph[j] & (1 << (width - i - 1)))
+                        pixels[i] = color;
+            }
         }
         auto end = row.find_last_not_of(' ');
-        if (end != string::npos) {
+        if (exportText && end != string::npos) {
             text << string(y - lastWritten - 1, '\n') << row.substr(0, end + 1) << '\n';
             lastWritten = y;
         }
     }
-}
-
-void eva() {
-    const auto source = frame("eva");
-    const auto cells = source.scaled(426, 72, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-    QImage img(2560, 720, QImage::Format_Indexed8);
-    img.setColorTable(phosphors);
-    img.fill(0);
-    writeAscii(cells, "artwork/eva.txt", &img);
-    publish(img, "4-eva");
-
-    // Export a smaller crop for a real 80-column terminal and screensaver.
-    auto small =
-        source.copy(660, 0, 1200, 720).scaled(80, 24, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-    writeAscii(small, "extras/branding/eva.txt");
+    return img;
 }
 
 // Seven-column display capitals shared by the picker and the text logo.
@@ -271,20 +287,29 @@ void cover(const QImage &liftoff) {
 // The leading edge lights up just before the dither gives way to full color.
 void intro(const QImage &relay) {
     QImage frame(relay.size(), QImage::Format_RGB32);
+    auto palette = relay.colorTable();
+    const auto colors = palette.constData();
+    auto data = frame.bits();
+    const int stride = frame.bytesPerLine();
+    const double scale = relay.height() / 1440.;
     for (int n = 0; n < 72; ++n) {
         const double t = clamp((n - 5) / 58., 0., 1.);
-        const double radius = 830 * t * (1.55 - .55 * t) - 50;
+        const double radius = (3400 * t * (1.55 - .55 * t) - 200) * scale;
+#pragma omp parallel for
         for (int y = 0; y < frame.height(); ++y) {
-            auto row = reinterpret_cast<QRgb *>(frame.scanLine(y));
+            auto row = reinterpret_cast<QRgb *>(data + y * stride);
+            auto src = relay.constScanLine(y);
+            double dy = y - 538. * scale;
             for (int x = 0; x < frame.width(); ++x) {
-                QRgb c = relay.pixel(x, y);
+                QRgb c = colors[src[x]];
                 double order = bayer(x, y);
-                double distance = std::hypot(x - 722., y - 136.) - radius;
+                double dx = x - 2854. * scale;
+                double distance = (std::sqrt(dx * dx + dy * dy) - radius) / scale;
                 double light = clamp((qGray(c) - 13) / 220., 0., 1.);
                 QRgb mono = light > order ? mint : ink;
-                if (distance < 32 * order - 16)
+                if (distance < 128 * order - 64)
                     row[x] = c;
-                else if (std::abs(distance - 16) < 12 * order && light > 0)
+                else if (std::abs(distance - 64) < 48 * order && light > 0)
                     row[x] = 0xffffe6b3;
                 else
                     row[x] = mono;
@@ -295,16 +320,34 @@ void intro(const QImage &relay) {
 }
 
 int main(int argc, char **argv) {
-    auto relay = indexArt(frame("relay", 720, -18));
     if (argc == 2 && string(argv[1]) == "intro") {
-        intro(relay);
+        intro(indexArt(scenes::landscape(QSize(7680, 2160), true)));
         return std::cout.good() ? 0 : 1;
     }
-    auto liftoff = indexArt(frame("liftoff"));
-    auto horizon = indexArt(frame("horizon", 664, -13), true);
-    publish(relay, "1-relay");
-    publish(liftoff, "2-liftoff");
-    publish(horizon, "3-horizon");
-    eva();
-    cover(liftoff);
+    if (argc != 3)
+        qFatal("Expected WIDTHxHEIGHT OUTPUT_DIRECTORY");
+    QString label = argv[1], dir = argv[2];
+    auto match = QRegularExpression("^([0-9]{3,4})x([0-9]{3,4})$").match(label);
+    QSize size(match.captured(1).toInt(), match.captured(2).toInt());
+    double aspect = double(size.width()) / size.height();
+    if (!match.hasMatch() || std::min(size.width(), size.height()) < 720 ||
+        std::max(size.width(), size.height()) > 8192 ||
+        !((aspect >= 1.333 && aspect <= 32. / 9) || std::abs(aspect - 9. / 16) < .001)) {
+        std::cerr << "Use a landscape display (4:3 to 32:9) or 9:16, 720 to 8192 pixels per side.\n";
+        return 2;
+    }
+    const bool mainSet = (dir == "backgrounds");
+    if (!QDir().mkpath(dir))
+        qFatal("Cannot create output directory");
+    auto publish = [&](const QImage &image, const QString &name) {
+        save(image, dir + "/" + name + ".png");
+        if (mainSet)
+            save(image.scaledToWidth(1920, Qt::SmoothTransformation), "docs/" + name + ".png");
+    };
+    publish(indexArt(scenes::landscape(size, true)), "1-relay");
+    publish(indexArt(scenes::landscape(size, false)), "2-liftoff");
+    publish(indexArt(scenes::orbit(size), true), "3-horizon");
+    publish(eva(size, mainSet), "4-eva");
+    if (mainSet)
+        cover(indexArt(scenes::landscape(QSize(1280, 360), false)));
 }
