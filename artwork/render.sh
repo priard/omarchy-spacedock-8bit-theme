@@ -5,7 +5,8 @@ mkdir -p build
 target=${1:-all}
 case "$target" in
   all|stills|intro|editions|size) ;;
-  *) echo "Usage: $0 [stills|intro|editions|size WIDTHxHEIGHT|all]" >&2; exit 2 ;;
+  loop) exec artwork/motion.sh loop ;;
+  *) echo "Usage: $0 [stills|intro|loop|editions|size WIDTHxHEIGHT|all]" >&2; exit 2 ;;
 esac
 export OMP_NUM_THREADS=${OMP_NUM_THREADS:-12}
 # shellcheck disable=SC2046
@@ -28,6 +29,7 @@ if [[ $target == all || $target == intro ]]; then
       -c:v libx265 -pix_fmt yuv420p -tag:v hvc1 -preset fast -crf 13 -g 72 \
       -x265-params 'pools=12:log-level=error' -movflags +faststart build/relay.mp4
   mv build/relay.mp4 backgrounds/intros/1-relay.mp4
+  artwork/motion.sh "$target"
 fi
 if [[ $target == all || $target == editions ]]; then
   while read -r ratio sizes; do

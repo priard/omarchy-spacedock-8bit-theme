@@ -31,7 +31,12 @@ grep -Fq "$cover" "$work/rows"
 [[ $cover -ef "$theme/preview.png" ]]
 echo "Verified the picker, shell, Foot, Hyprland and inactive extras"
 
-omarchy agent look theme "$theme" --out "$PWD/build/desktop.png"
+# The still-image inspector tries to open each top-level file in ImageMagick.
+# Give it the four PNGs and decode the video separately with FFmpeg below.
+mkdir -p "$work/stills/backgrounds"
+cp colors.toml shell.toml "$work/stills/"
+cp backgrounds/*.png "$work/stills/backgrounds/"
+omarchy agent look theme "$work/stills" --out "$PWD/build/desktop.png"
 python3 - <<'PY'
 import pathlib, re, struct, subprocess, tomllib
 def load(path):
@@ -95,23 +100,54 @@ print(f'Verified {len(files)} indexed PNGs, their palettes and the gallery size 
 PY
 
 [[ $(magick identify -ping -format %wx%h preview.png) == 1536x864 ]]
-for file in backgrounds/*.png; do
-  [[ $(magick identify -ping -format %wx%h "$file") == 7680x2160 ]]
+for file in backgrounds/*.png backgrounds/5-drift.mp4; do
+  if [[ $file == *.png ]]; then
+    [[ $(magick identify -ping -format %wx%h "$file") == 7680x2160 ]]
+  fi
   [[ $(basename "$(readlink "$current/background")") == "${file##*/}" ]]
   cmp "$file" "$current/background"
   omarchy theme set spacedock-8bit
 done
 [[ $(readlink -f "$current/background") == "$current/theme/backgrounds/1-relay.png" ]]
-echo 'Verified all four wallpapers in the rotation'
+echo 'Verified the rotation of the four stills and Drift'
 
 intro=backgrounds/intros/1-relay.mp4
 [[ $(omarchy-theme-bg-boot-intro --resolve-only) == "$current/theme/$intro" ]]
-[[ -z $(omarchy-theme-bg-boot-intro --resolve-only backgrounds/4-eva.png) ]]
-[[ $(ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames -of csv=p=0 "$intro") == video,7680,2160,30/1,72 ]]
-ffmpeg -v error -xerror -i "$intro" -vf "select='eq(n,71)'" -fps_mode passthrough "$work/last.png"
-ffmpeg -v error -i "$work/last.png" -i backgrounds/1-relay.png -lavfi \
-  "[0:v]scale=1920:540:flags=area,format=yuv444p[a];[1:v]scale=1920:540:flags=area,format=yuv444p[b];[a][b]ssim=stats_file=-" \
-  -f null - | awk '{print; split($5,v,":"); if (v[2]+0 < 0.99) exit 1} END {if(!NR) exit 1}'
+[[ -z $(omarchy-theme-bg-boot-intro --resolve-only backgrounds/5-drift.mp4) ]]
+check_movie() {
+  local video=$1 frames=$2 still=$3 index=$4
+  echo "Decoding $video"
+  [[ $(ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,nb_frames -of csv=p=0 "$video") == "video,7680,2160,30/1,$frames" ]]
+  ffmpeg -y -v error -xerror -i "$video" -vf "select='eq(n,$index)'" -fps_mode passthrough "$work/frame.png"
+  ffmpeg -v error -i "$work/frame.png" -i "$still" -lavfi \
+    "[0:v]scale=1920:540:flags=area,format=yuv444p[a];[1:v]scale=1920:540:flags=area,format=yuv444p[b];[a][b]ssim=stats_file=-" \
+    -f null - | awk '{print; split($5,v,":"); if (v[2]+0 < 0.99) exit 1} END {if(!NR) exit 1}'
+}
+for file in backgrounds/*.png; do
+  stem=${file##*/}
+  intro=backgrounds/intros/${stem%.png}.mp4
+  [[ $(omarchy-theme-bg-boot-intro --resolve-only "$file") == "$PWD/$intro" ]]
+  check_movie "$intro" 72 "$file" 71
+done
+check_movie backgrounds/5-drift.mp4 360 backgrounds/4-eva.png 0
+
+# The jump from 359 to 0 should be about as large as one normal frame step.
+ffmpeg -v error -xerror -i backgrounds/5-drift.mp4 -vf \
+  "select='eq(n,0)+eq(n,1)+eq(n,358)+eq(n,359)',scale=1920:540:flags=area,format=gray" \
+  -fps_mode passthrough -f rawvideo "$work/seam.gray"
+python3 - "$work/seam.gray" <<'PY'
+import pathlib, sys
+data = pathlib.Path(sys.argv[1]).read_bytes()
+size = 1920 * 540
+assert len(data) == 4 * size
+first, second, before, last = (data[i:i+size] for i in range(0, len(data), size))
+def distance(a, b):
+    return sum(abs(x-y) for x, y in zip(a, b)) / size
+step = (distance(first, second) + distance(before, last)) / 2
+seam = distance(last, first)
+assert step > 0 and .75 * step < seam < 1.25 * step, (seam, step)
+print(f'Drift mean luma change at wrap {seam:.3f}, adjacent steps {step:.3f}')
+PY
 
 # Route the preview command to the native renderer with no Wayland surface.
 mkdir "$work/bin"
@@ -124,6 +160,44 @@ export PATH="$work/bin:$PATH"
 run() { "$theme/extras/install" "$@"; }
 reject() { if run "$@" >"$work/rejection" 2>&1; then echo "Unexpected success: $*" >&2; exit 1; fi; }
 switch() { echo "$1" > "$current/theme.name"; omarchy-hook theme-set "$1"; }
+cat > "$work/bin/omarchy-shell" <<'STUB'
+#!/usr/bin/env bash
+[[ $1 == lock ]] || exit 1
+case "$2" in
+  design) echo "${DESIGN:-classic}" ;;
+  rescanDesigns|previewUnlock) echo ok ;;
+  previewDesign) [[ $3 == my-spacedock-8bit ]] && echo ok ;;
+  designs) echo '[{"id":"my-spacedock-8bit"}]' ;;
+  *) exit 1 ;;
+esac
+STUB
+chmod +x "$work/bin/omarchy-shell"
+plugin=$config/plugins/io.github.sirjul1337.lock-explorer
+design=$config/lock-designs/Spacedock-8bit.qml
+clip=$config/lock-videos/spacedock-8bit-4-eva.mp4
+reject unlock
+mkdir -p "$plugin/designs" "$config/lock-designs"
+touch "$plugin/designs/ClipDesign.qml"
+echo custom > "$design"
+reject unlock
+[[ ! -e $clip && $(cat "$design") == custom ]]
+rm "$design"
+run unlock
+run unlock
+run preview unlock
+cmp "$design" extras/lock/Spacedock-8bit.qml
+for original in backgrounds/intros/*.mp4; do
+  cmp "$original" "$config/lock-videos/spacedock-8bit-${original##*/}"
+done
+[[ ! -e $config/hooks/theme-set.d ]]
+DESIGN=my-spacedock-8bit reject remove unlock
+echo changed > "$clip"
+reject remove unlock
+reject unlock
+cp backgrounds/intros/4-eva.mp4 "$clip"
+run remove unlock
+[[ ! -e $clip && ! -e $design ]]
+echo 'Verified independent Lock Explorer install, preview and safe removal'
 for name in eva orbit spacedock; do
   (( $(wc -L < "extras/branding/$name.txt") <= 80 && $(wc -l < "extras/branding/$name.txt") <= 24 ))
   run preview "$name" | grep 'frames=200'

@@ -43,11 +43,16 @@
   .strip button[aria-pressed=true] img, .strip button:hover img { border-color:currentColor }
   .strip span::before { content:attr(data-no); font-size:.8em; margin-right:.7em; color:var(--muted-foreground) }
   footer { margin-top:1.6rem; padding-top:.9rem; color:var(--muted-foreground); border-top:1px solid var(--border) }
+  .motion { margin-top:2rem; display:grid; grid-template-columns:1fr 2fr; gap:1.2rem }
+  figure { margin:0; min-width:0 }
+  video { display:block; width:100%; background:#06071a }
+  figcaption { margin-top:8px; display:flex; flex-wrap:wrap; gap:.3em 1em; justify-content:space-between }
   @media(max-width:550px) {
     .strip span::before { content:none }
     nav button { font-size:12px; padding:6px 5px }
     .strip { margin-top:11px }
     .strip img { aspect-ratio:1.6 }
+    .motion { grid-template-columns:1fr }
   }
 </style>
 <main>
@@ -72,7 +77,8 @@
     <img id="scene" src="../backgrounds/1-relay.png" draggable="false" alt="Radio dishes watching a ringed planet above the mesas">
     <pre id="terminal" hidden><b>~/spacedock</b> <em>❯</em> ls backgrounds
 <i>1-relay.png    3-horizon.png
-2-liftoff.png  4-eva.png</i>
+2-liftoff.png  4-eva.png
+5-drift.mp4    intros/</i>
 
 <span style="color:#ff6d79">███</span><span style="color:#ff9957">███</span><span style="color:#ffcd69">███</span><span style="color:#a3e778">███</span><b>███</b><i>███</i><span style="color:#e695ff">███</span><span style="color:#fff4df">███</span>
 <b>~/spacedock</b> <em>❯</em> ▌</pre>
@@ -87,6 +93,18 @@
     <span id="hint" aria-live="polite">← / → &nbsp; Change wallpaper</span>
     <a id="original" href="../backgrounds/1-relay.png">Open PNG · 7680 × 2160</a>
   </footer>
+  <section class="motion" aria-label="Motion previews">
+    <figure>
+      <video controls playsinline muted preload="none" poster="locked.webp" width="1280" style="aspect-ratio:16/9"
+             aria-label="Four Lock Explorer transitions from the lock screen to each still wallpaper" src="unlock.mp4"></video>
+      <figcaption>Unlock · 4 scenes<a href="../backgrounds/intros/">Login clips</a></figcaption>
+    </figure>
+    <figure>
+      <video controls loop playsinline muted preload="none" poster="4-eva.png" width="1920" style="aspect-ratio:32/9"
+             aria-label="Drift, a silent loop of an ASCII astronaut tethered in space" src="drift.mp4"></video>
+      <figcaption>Drift · 12 s loop<a href="../backgrounds/5-drift.mp4" download>Save 7680 × 2160 MP4 ↓</a></figcaption>
+    </figure>
+  </section>
 </main>
 <script>
   const display = document.querySelector('#display')

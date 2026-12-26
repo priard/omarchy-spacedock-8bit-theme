@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The optional logo and screensaver are installed independently of the theme.
+# The lock design, logo and screensaver are independent of theme activation.
 set -euo pipefail
 umask 077
 assets=$(cd -- "$(dirname -- "$0")" && pwd)
@@ -8,25 +8,104 @@ state=$HOME/.local/state/omarchy/spacedock-8bit
 hooks=$config/hooks/theme-set.d
 before=$hooks/00-spacedock-8bit-branding
 after=$hooks/zz-spacedock-8bit-branding
+lock_id=my-spacedock-8bit
+design=$config/lock-designs/Spacedock-8bit.qml
+player=$config/plugins/io.github.sirjul1337.lock-explorer/designs/ClipDesign.qml
 
 usage() {
   cat <<'HELP'
 Spacedock 8bit extras
   ./install preview <name>       Preview eva, orbit or spacedock
+  ./install unlock               Add Spacedock 8bit to Lock Explorer
+  ./install preview unlock       Preview it without locking the session
   ./install screensaver [name]   Use the chosen screensaver (default eva)
   ./install about                Use the rocket in About
   ./install all                  Use the rocket and EVA
   ./install status               List selected extras
-  ./install remove [component]   Remove screensaver, about or both
+  ./install remove [component]   Remove screensaver, about, unlock or all
 HELP
 }
 fail() { echo "$*" >&2; exit 1; }
+
+lock_ready() {
+  [[ -f $player && -f /usr/lib/qt6/qml/QtMultimedia/qmldir ]] ||
+    fail "Install Lock Explorer and Qt Multimedia with the FFmpeg backend first."
+  omarchy-shell lock design >/dev/null 2>&1 || fail "Enable Lock Explorer in the running shell first."
+}
+
+manage_unlock() {
+  local item src dst record tmp
+  local -a sources=() targets=()
+  for item in 1-relay 2-liftoff 3-horizon 4-eva; do
+    sources+=("$assets/../backgrounds/intros/$item.mp4")
+    targets+=("$config/lock-videos/spacedock-8bit-$item.mp4")
+  done
+  sources+=("$assets/lock/Spacedock-8bit.qml")
+  targets+=("$design")
+
+  if [[ $action == remove ]]; then
+    [[ -d $state/unlock ]] || return 0
+    if [[ -f $player ]]; then
+      local selected
+      selected=$(omarchy-shell lock design) || fail "Could not check the active design."
+      [[ $selected != "$lock_id" ]] || fail "Select another design before removing Spacedock 8bit."
+    fi
+  else
+    lock_ready
+    for src in "${sources[@]}"; do
+      [[ -s $src ]] || fail "Missing $src. Use the complete default panorama set."
+    done
+  fi
+
+  # Check the whole set before touching any existing files.
+  for dst in "${targets[@]}"; do
+    record=$state/unlock/${dst##*/}
+    [[ ! -L $dst ]] || fail "Refusing to replace a symlink at $dst"
+    if [[ -e $dst ]]; then
+      [[ -f $dst && -f $record ]] && cmp -s "$record" "$dst" || fail "Keeping existing or edited file $dst"
+    fi
+  done
+  if [[ $action == remove ]]; then
+    for dst in "${targets[@]}"; do
+      rm -f -- "$dst" "$state/unlock/${dst##*/}"
+    done
+    rmdir "$state/unlock"
+    omarchy-shell lock rescanDesigns >/dev/null 2>&1 || true
+    echo "Removed Spacedock 8bit from Lock Explorer."
+    return
+  fi
+  mkdir -p "$state/unlock" "$config/lock-videos" "$config/lock-designs"
+  for item in "${!sources[@]}"; do
+    dst=${targets[item]}
+    tmp=$(mktemp "$dst.XXXXXXXX")
+    cp --reflink=auto "${sources[item]}" "$tmp"
+    mv -T "$tmp" "$dst"
+    cp --reflink=auto "$dst" "$state/unlock/${dst##*/}"
+  done
+  [[ $(omarchy-shell lock rescanDesigns) == ok ]] || fail "Could not rescan Lock Explorer."
+  for _ in {1..30}; do
+    if [[ $(omarchy-shell lock designs) == *"\"$lock_id\""* ]]; then
+      echo "Added Spacedock 8bit. Select it with omarchy-shell lock setDesign $lock_id"
+      return
+    fi
+    sleep .1
+  done
+  fail "Design installed. Reopen Lock Explorer to refresh its list."
+}
 
 action=${1:-help}
 choice=${2:-}
 (( $# <= 2 )) || fail "Too many arguments."
 case "$action" in
   preview|screensaver)
+    if [[ $action == preview && $choice == unlock ]]; then
+      lock_ready
+      [[ -f $design ]] || fail "Run ./install unlock first."
+      [[ $(omarchy-shell lock previewDesign "$lock_id") == ok ]] || fail "Design unavailable."
+      sleep 2
+      [[ $(omarchy-shell lock previewUnlock) == ok ]] || fail "Preview closed."
+      exit 0
+    fi
     choice=${choice:-eva}
     case "$choice" in
       eva) effect=beams ;;
@@ -40,12 +119,17 @@ case "$action" in
     target=screensaver ;;
   remove)
     target=${choice:-all}
-    case "$target" in screensaver|about|all) ;; *) fail "Unknown component." ;; esac ;;
+    case "$target" in screensaver|about|unlock|all) ;; *) fail "Unknown component." ;; esac ;;
   *)
     [[ -z $choice ]] || fail "Unexpected argument $choice."
     case "$action" in
       help|-h|--help) usage; exit ;;
       status)
+        if [[ -f $state/unlock/Spacedock-8bit.qml && -f $design ]]; then
+          echo "unlock installed"
+        else
+          echo "unlock not installed"
+        fi
         for item in about screensaver; do
           if [[ -f $state/$item/selected ]]; then
             echo "$item installed ($(cat "$state/$item/name"))"
@@ -54,7 +138,7 @@ case "$action" in
           fi
         done
         exit ;;
-      all|about) target=$action; choice=eva ;;
+      all|about|unlock) target=$action; choice=eva ;;
       *) usage >&2; exit 2 ;;
     esac ;;
 esac
@@ -63,6 +147,11 @@ wants() { [[ $target == all || $target == "$1" ]]; }
 mkdir -p "$state"
 exec 9>"$state/install.lock"
 flock 9
+
+if [[ $target == unlock ]]; then
+  manage_unlock
+  exit 0
+fi
 
 # Only replace hooks that match our own last installed copy.
 for hook in "$before" "$after"; do
@@ -81,6 +170,7 @@ for item in about screensaver; do
   fi
 done
 
+if [[ $action == remove && $target == all ]]; then manage_unlock; fi
 if [[ $action != remove ]]; then
   mkdir -p "$hooks"
   for hook in "$before" "$after"; do
