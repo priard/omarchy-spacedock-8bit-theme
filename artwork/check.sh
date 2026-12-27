@@ -99,6 +99,18 @@ assert files == set(pathlib.Path('editions').glob('*/*.png')) | set(pathlib.Path
 print(f'Verified {len(files)} indexed PNGs, their palettes and the gallery size selector')
 PY
 
+# The red light sits on the normal through the center of the reflector.
+# The two plates are framed independently. The first point also starts the intro.
+check_beacon() {
+  local x=$2 y=$3 half=$4
+  local crop="$((2*half))x$((2*half))+$((x-half))+$((y-half))"
+  [[ $(magick "$1" -crop "$crop" +repage -format '%[fx:mean.r-mean.g>0.2]' info:) == 1 ]] ||
+    { echo "Relay beacon missing at ($x, $y) in $1" >&2; exit 1; }
+}
+check_beacon backgrounds/1-relay.png 4359 805 16
+check_beacon editions/2160x3840/1-relay.png 986 1950 14
+echo 'Verified Relay beacon alignment on the panorama and portrait'
+
 [[ $(magick identify -ping -format %wx%h preview.png) == 1536x864 ]]
 for file in backgrounds/*.png backgrounds/5-drift.mp4; do
   if [[ $file == *.png ]]; then

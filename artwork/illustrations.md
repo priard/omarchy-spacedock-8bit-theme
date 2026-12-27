@@ -51,6 +51,16 @@ Dark supplies the orbital plane. The original 8bit Horizon PNG above is
 kept as a visual reference. EVA uses the original suit drawing with a
 fresh character grid for each output size.
 
+### Relay receiver
+
+The revised feed and four braces share the reflector's axis in both paintings.
+On the 5133 × 2757 center plate the rim midpoint is (3312, 1352) and the
+beacon is at (3165, 1027). On the 2160 × 3840 portrait those points are
+(1084, 2165) and (986, 1950). The hardware is part of the plates before
+scaling and dithering. The original lattice and the landscape stay in place.
+The [color pulse](convert.cpp) starts at (4359, 805) in the 7680 × 2160
+panorama. The same silent clip plays at login and in Lock Explorer.
+
 ### Relay
 
 Use case: style-transfer. This is a detail restoration of the provided image for a large premium desktop display. Re-illustrate this exact image at the highest possible resolution, wide 1.86:1 landscape. PRESERVE exact framing, scale and position of all the elements, original flat colors, overall silhouette, horizon at 80% down, the terrain along both side edges and the distant background. Do NOT zoom. Do NOT crop. Primary change: MUCH FINER detail everywhere, like a zoomed-in high-resolution handmade pixel-art technical illustration with many tiny pixel-wide intricate details and carefully controlled 8-bit palette, no blur, no coarse pixelation. Aim for 3840 × 2064 resolution. Preserve dark inky navy negative space. On the right give exquisite mechanical detail to the very large parabolic radio telescope: a clean precise ellipse, many delicate indigo lattice triangles all the way around the reflecting dish, cross-braced thin antenna ribs, intricate slender struts, support pylon, cables, catwalks, bolts, railings, silver-blue rim lighting and red tip lights, tiny warmly lit observatory windows, ladders, vents, boxes and rooftop aerials. On left keep the ringed planet in its exact position and give it intricate swirling thin marbled cloud bands and dozens of precisely curved fine parallel planetary rings, like an 8bit computer illustration with dithered shading, contrasting warm peach, vermilion and indigo turquoise as in the original. Deep dark sky with sparse stars. Fine detailed dark layered rocky ledges, atmospheric purple plateaus and a razor thin orange horizon line at exactly same height as input. Preserve the same iconic scene, with fine stippling, sharp clean edges. No title, text, watermarks or characters. No lens flare, no glows, no off-palette colors, no photorealism.

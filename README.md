@@ -1,12 +1,12 @@
-[![Spacedock 8bit for Omarchy. A rocket rises through apricot clouds under a crescent moon.](docs/cover.png)](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/download/v0.3.0/spacedock-8bit-film.mp4)
+[![Spacedock 8bit for Omarchy. A rocket rises through apricot clouds under a crescent moon.](docs/cover.png)](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/download/v0.3.1/spacedock-8bit-film.mp4)
 
 **Spacedock 8bit** is an experimental dark Omarchy theme built around pixel art, ordered dithering and ASCII. A radio dish lights up the sky, a rocket leaves its launchpad and an astronaut reaches for a star. Each scene comes to rest on your wallpaper. For a desktop that keeps moving, choose **Drift**.
 
-[Install](#install) · [Wallpapers](#wallpapers) · [20 screen sizes](#screen-sizes) · [Motion](#motion) · [Lock Explorer](#lock-explorer) · [Desktop](#desktop) · [Screensavers](#screensavers-and-about) · [Release](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/tag/v0.3.0)
+[Install](#install) · [Wallpapers](#wallpapers) · [20 screen sizes](#screen-sizes) · [Motion](#motion) · [Lock Explorer](#lock-explorer) · [Desktop](#desktop) · [Screensavers](#screensavers-and-about) · [Release](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/tag/v0.3.1)
 
 [![Neovim and Foot framing the radio telescope on a 32:9 desktop](docs/desktop.webp)](docs/desktop.webp)
 
-[Download the 30-second film with music](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/download/v0.3.0/spacedock-8bit-film.mp4) · [Cover PNG](docs/cover.png)
+[Download the 30-second film with music](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/download/v0.3.1/spacedock-8bit-film.mp4) · [Cover PNG](docs/cover.png)
 
 ## Install
 
@@ -23,16 +23,16 @@ The full installation includes the desktop and terminal colors, shell styling, k
 <details>
 <summary>Install the smaller runtime archive without switching your desktop</summary>
 
-Download the [theme archive](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/download/v0.3.0/spacedock-8bit-0.3.0.tar.gz) and [SHA-256 checksum](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/download/v0.3.0/spacedock-8bit-0.3.0.tar.gz.sha256). The archive includes the default panoramas, all five silent videos and optional extras. The full gallery, alternate sizes and illustration sources live in the Git repository.
+Download the [theme archive](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/download/v0.3.1/spacedock-8bit-0.3.1.tar.gz) and [SHA-256 checksum](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/download/v0.3.1/spacedock-8bit-0.3.1.tar.gz.sha256). The archive includes the default panoramas, all five silent videos and optional extras. The full gallery, alternate sizes and illustration sources live in the Git repository.
 
 From the download directory, run the following. It stops if the destination exists.
 
 ```sh
 dest="$HOME/.config/omarchy/themes/spacedock-8bit"
-sha256sum -c spacedock-8bit-0.3.0.tar.gz.sha256 &&
+sha256sum -c spacedock-8bit-0.3.1.tar.gz.sha256 &&
   mkdir -p "$HOME/.config/omarchy/themes" &&
   mkdir "$dest" &&
-  tar -xzf spacedock-8bit-0.3.0.tar.gz --strip-components=1 -C "$dest"
+  tar -xzf spacedock-8bit-0.3.1.tar.gz --strip-components=1 -C "$dest"
 ```
 
 When ready, select the theme in the picker or run `omarchy theme set spacedock-8bit`.
@@ -47,7 +47,7 @@ Click a panorama to open the full **7680 × 2160** PNG. Every version is rendere
 
 [![Radio dishes on a violet ridge facing a ringed planet](docs/1-relay.png)](backgrounds/1-relay.png)
 
-A 24-color sky over the listening station. The 4 × 4 Bayer pattern runs at the display resolution, keeping thin metal struts and tiny red beacons visible. [Play the color pulse](backgrounds/intros/1-relay.mp4).
+A 24-color sky over the listening station. The 4 × 4 Bayer pattern runs at the display resolution, keeping thin metal struts and tiny red beacons visible. [Preview the unlock](docs/unlock-relay.webp) · [Full color pulse](backgrounds/intros/1-relay.mp4)
 
 ### 02 · Liftoff
 
@@ -69,7 +69,7 @@ The widest panorama fits [853 columns and 154 rows](artwork/eva.txt). Two hand-b
 
 ## Screen sizes
 
-[**Download all 80 PNGs**](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/download/v0.3.0/spacedock-8bit-wallpapers-0.3.0.tar.gz) · [SHA-256](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/download/v0.3.0/spacedock-8bit-wallpapers-0.3.0.tar.gz.sha256)
+[**Download all 80 PNGs**](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/download/v0.3.1/spacedock-8bit-wallpapers-0.3.1.tar.gz) · [SHA-256](https://github.com/priard/omarchy-spacedock-8bit-theme/releases/download/v0.3.1/spacedock-8bit-wallpapers-0.3.1.tar.gz.sha256)
 
 **Four scenes × 20 sizes.** Choose the panel's physical resolution. For a 7680 × 2160 display at 150% scaling, use the 7680 × 2160 files. The default 32:9 set includes the motion clips. The other sets contain stills composed for their own aspect ratios.
 

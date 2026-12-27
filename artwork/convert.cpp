@@ -286,6 +286,9 @@ void cover(const QImage &liftoff) {
 // The dish's red feed beacon is the origin of the full-color reveal.
 // The leading edge lights up just before the dither gives way to full color.
 void intro(const QImage &relay) {
+    // The aligned lamp at (3165, 1027) on the center plate, projected onto
+    // the 7680 x 2160 intro. Keep the pulse concentric with the red light.
+    constexpr QPoint beacon(4359, 805);
     QImage frame(relay.size(), QImage::Format_RGB32);
     auto palette = relay.colorTable();
     const auto colors = palette.constData();
@@ -299,11 +302,11 @@ void intro(const QImage &relay) {
         for (int y = 0; y < frame.height(); ++y) {
             auto row = reinterpret_cast<QRgb *>(data + y * stride);
             auto src = relay.constScanLine(y);
-            double dy = y - 538. * scale;
+            double dy = y - beacon.y();
             for (int x = 0; x < frame.width(); ++x) {
                 QRgb c = colors[src[x]];
                 double order = bayer(x, y);
-                double dx = x - 2854. * scale;
+                double dx = x - beacon.x();
                 double distance = (std::sqrt(dx * dx + dy * dy) - radius) / scale;
                 double light = clamp((qGray(c) - 13) / 220., 0., 1.);
                 QRgb mono = light > order ? mint : ink;
